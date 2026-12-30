@@ -123,6 +123,10 @@ function navBlock(){
  const tabs=customer?(marketMode?[['cases','行业应用'],['facilities','大设施'],['deals','项目库']]:[]):[['chain','产业链'],['firms','企业库'],['funds','融资追踪']]
  if(!customer&&book.length)tabs.unshift(['routes','技术图谱'])
  const scene=book.length?customer?[part,item].filter(k=>k!=null&&k!=='').join('/'):view==='routes'?(DB.sheets[part+'/'+item]?.[2]||chapter(part).scene):book[0].scene:''
+ if(book.length){
+  const modes=[['routes','技术图谱'],['chain','产业链'],['cases','客户场景'],['firms','企业库'],['funds','融资追踪']]
+  return `<div class="sectionsBar" role="navigation" aria-label="产业研究">${each(modes,([k,n])=>anchor(k==='cases'&&scene?'cases/'+scene:k,`<span class="wideName">${n}</span><span class="shortName">${({routes:'图谱',chain:'产业链',cases:'场景',firms:'企业',funds:'融资'})[k]}</span>`,view===k?'on':'').replace('<a ',`<a aria-label="${n}" `))}<button class="techMenu ${technical.includes(view)?'on':''}" data-do="extra" aria-label="更多栏目" aria-haspopup="dialog">更多<i></i></button></div>`
+ }
  const main=anchor(scene?'cases/'+scene:'cases','客户场景',customer?'on':'')+anchor(book.length?'routes':'chain','产业研究',customer?'':'on')
  const more=customer?'':`<button class="techMenu ${technical.includes(view)?'on':''}" aria-haspopup="dialog" data-do="extra">${technical.includes(view)?nav[view]:book.length?'更多':'技术资料'}<span aria-hidden="true">⌄</span></button>`
  return `<div role="navigation" class="mainModes" aria-label="研究视角">${main}</div>`+(tabs.length?`<div role="navigation" class="subModes" aria-label="${customer?'客户场景':'产业研究'}栏目">${each(tabs,([k,n])=>anchor(k,n,view===k?'on':''))}${more}</div>`:'')
@@ -322,6 +326,177 @@ function fundingTableRow(x){
  return `<div class="dline"><div>${x.date}<small>${esc(x.round)}</small></div><div><b>${jump(c.id)}</b><small>${esc(c.city)} · ${esc(c.prod)}</small></div><div><b>${esc(x.amount)}</b>${scope==='单笔披露'||scope==='金额未列'?'':`<small class="fundScope">${scope}</small>`}</div><div>${esc(x.invest||'参与方未列')}${x.detail||more.length?`<details><summary>披露说明</summary>${esc(x.detail)} ${each(more,(u,i)=>ref(u,'补充来源 '+(i+1)))}</details>`:''}</div><div>${ref(x.urls[0],'原文 ↗')||jump(c.id,'档案')}</div></div>`
 }
 
+// Figures illustrate function, not a specific floorplan or production gripper.
+function figureFrame(label,body){
+ return `<svg class="engraving" role="img" aria-label="${label}" viewBox="0 0 520 290" xmlns="http://www.w3.org/2000/svg" stroke-linejoin="round" stroke-linecap="round">
+ <defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5 5 0" stroke="#888d8c" stroke-width=".9"/></pattern>
+ <pattern id="silicon" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 4h4V0M5 6h2" fill="none" stroke="#191c1b" opacity=".45"/></pattern>
+ <pattern id="mesh" width="5" height="4" patternUnits="userSpaceOnUse"><rect width="4.2" height="3.4" fill="#313434"/></pattern>
+ <pattern id="lines" width="3.5" height="5" patternUnits="userSpaceOnUse"><path d="M0 0v5" stroke="currentColor" stroke-width="2"/></pattern>
+ </defs>${body}</svg>`
+}
+const repeatInk=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('')
+function dieDiagram(){
+ const modules=[[12,12,2,4,40,15],[107,12,3,3,31,21],[12,110,4,4,19,12],[107,110,2,2,48,25]]
+ const floor=each(modules,([x,y,n,m,w,h],k)=>`<g class="part ink${k===3?4:k}" transform="translate(${x},${y})">
+  ${repeatInk(n*m,i=>`<g transform="translate(${(i%n)*(w+2)},${Math.floor(i/n)*(h+2)})"><rect width="${w}" height="${h}" class="tile"/>
+   <rect x="1" y="1" width="${w-2}" height="${h-2}" fill="url(#silicon)" stroke="none"/>
+   <rect x="2" y="2" width="${w*.46}" height="${h-4}" fill="url(#lines)" stroke="none"/><path d="M${w*.59} 2H${w-2}V${h*.58}H${w*.59}Z" fill="currentColor" stroke="none"/>
+   <path d="M${w*.59} ${h-2}H${w-2}" stroke-width="1.7"/></g>`)}
+ </g>`)
+ const labels=[['CPU',215,66,160,17,84,0],['GPU',341,115,381,44,463,1],['NPU',159,118,80,206,11,2],['ISP',269,165,409,210,504,4],['内存接口',236,117,205,262,83,3]]
+ return figureFrame('系统芯片功能示意图，CPU、GPU、NPU、ISP 通过片上互连与内存接口交换数据。',`<g stroke="#242727" stroke-width="1.2">
+ <g transform="matrix(1 .46 -.86 .53 225 22)">
+ ${[39,33,21,13,6,0].map((n,j)=>`<g transform="translate(${n*.93} ${n*1.08})"><rect x="${j<3?-12:0}" y="${j<3?-12:0}" width="${j<3?238:214}" height="${j<3?202:178}" fill="${['#242727','#fcfcfb','url(#mesh)','#272827','#d8dbdb','#fff'][j]}"/></g>`).join('')}
+ <rect width="206" height="170" x="4" y="4" fill="url(#hatch)"/>
+ <rect width="200" height="164" x="7" y="7" fill="#f6f7f6"/>
+ <path d="M96 8v162m4-162v162M8 84h198M8 105h198" stroke-width="1.3"/>
+ ${floor}
+ <g class="part ink3">${repeatInk(12,i=>`<rect class="tile" x="${12+16*i}" y="88" width="14" height="13"/><rect x="${14+16*i}" y="90" width="10" height="9" fill="url(#lines)" stroke="none"/>`)}</g>
+ ${repeatInk(42,i=>`<path d="M${i*5+4} 185v10" stroke-width="2"/>`)}
+ ${repeatInk(35,i=>`<path d="M221 ${i*5+4}h9" stroke-width="2"/>`)}
+ </g></g>
+ ${each(labels,([name,x,y,a,b,c,k])=>`<g class="leader ink${k}"><path d="M${x} ${y}L${a} ${b}H${c}" stroke="white" fill="none" stroke-width="4"/><path d="M${x} ${y}L${a} ${b}H${c}" stroke="currentColor" fill="none" stroke-width="1.55"/><circle cx="${x}" cy="${y}" r="4.3" stroke="white" stroke-width="1.6" fill="currentColor"/><text x="${c}" y="${b+(b===17?23:-8)}" text-anchor="${a<c?'end':'start'}">${name}</text></g>`) }`)
+}
+function graspDiagram(){
+ const jaw=`<g stroke="#212320" stroke-width="1.6" fill="white">
+ <path fill="url(#hatch)" d="M50 202 69 195 97 136 133 111 173 109 171 138 128 156 100 220 50 237"/>
+ <path d="M50 188 74 180 95 192 88 216 50 228Z"/>
+ <path d="M52 195 60 191 58 206 52 208Z" fill="url(#lines)"/>
+ <path fill="#e7e7e6" d="M68 190 97 127 119 121 137 137 104 202Q77 216 68 190Z"/>
+ <path d="M80 187 109 132 121 137 91 194Z" fill="#1a1c1c"/>
+ <path d="M109 110 143 97 169 102 175 139 127 149 100 134Z"/>
+ <path d="M143 103 163 107 166 128 141 133Z" fill="url(#hatch)"/>
+ ${each([[85,198],[117,130]],([x,y])=>`<g transform="translate(${x} ${y})">${[19,16,12,9,4].map((r,i)=>`<circle r="${r}" fill="${['#303333','white','url(#hatch)','white','#222'][i]}"/>`).join('')}<path d="M-2 1 2-1" stroke="white"/></g>`)}
+ <g transform="rotate(-6 184 128)"><rect x="165" y="94" width="23" height="66" rx="6" fill="#ddd"/>
+ <path d="M170 99h10v55h-10z" fill="url(#lines)"/>
+ <rect x="184" y="91" width="12" height="72" rx="4" class="fingerpad" fill="#161717"/>
+ ${repeatInk(12,i=>`<path d="M188 ${98+i*5}h6" stroke="white" stroke-width=".9"/>`)}</g></g>`
+ function sides(d){return d+'<g transform="translate(520 0) scale(-1 1)">'+d+'</g>'}
+ return figureFrame('两侧指垫夹取纸杯。依次观察杯口位置、接近间隙、接触力与滑移方向。',`<g fill="none" stroke="#727575"><path d="M20 255H500M200 261H320" stroke-width="1.3"/><ellipse cx="260" cy="248" rx="55" ry="8" fill="url(#hatch)"/></g>
+ <g class="specimen">
+ <g stroke="#1c1d1d" stroke-width="1.6" fill="white">
+ <path d="M188 65 209 242 Q260 259 311 242 L332 65Z"/>
+ <path d="M188 65 209 242 Q233 250 246 248 Q208 204 212 74Z" stroke="none" fill="url(#hatch)"/>
+ <path d="M189 75Q260 103 331 75L330 87Q260 112 190 87Z" fill="url(#mesh)" stroke="none"/>
+ <ellipse cx="260" cy="64" rx="75" ry="19"/>
+ <ellipse cx="260" cy="64" rx="69" ry="13.5" fill="url(#hatch)"/>
+ <path d="M193 67Q260 51 327 67Q260 87 193 67Z" fill="white" stroke="none"/>
+ <path d="M207 228Q260 247 313 228M208 235Q260 253 312 235" fill="none"/></g>
+ ${sides('<g class="jaw">'+jaw+'</g>')}
+ </g>
+ <g fill="none" stroke="#dd3c10" stroke-width="2.6">
+ <g class="only ink0"><path d="M168 69V35H209M311 35H352V69 M181 205V236H201M319 236H339V205"/><path d="M260 40V229M176 64H344" stroke-dasharray="5 5" stroke-width="1.5"/>
+ <circle cx="260" cy="64" r="6" fill="white"/><text x="260" y="24">杯口中心</text></g>
+ <g class="only ink1">${sides('<path d="M143 159h45m-10 7 10-7-10-7M146 82V50H178M187 39v22"/>')}<text x="260" y="28">预留间隙</text></g>
+ <g class="only ink2">${sides('<path d="M196 132h40m-10-8 10 8-10 8" stroke-width="4"/><path d="M186 100 192 153" stroke-width="7"/>')}<text x="260" y="28">限制夹持力</text></g>
+ <g class="only ink3">${sides('<path d="M203 136h28M196 109h35" stroke-dasharray="3 3"/>')}<path d="M260 90V163m-10-12 10 12 10-12" stroke-width="4"/><text x="260" y="196">滑移</text></g></g>`)
+}
+function sceneFigure(id){
+ const notes={joint:'两种传动原理示意，尺寸不按比例',hand:'圆环标关节，方框标驱动通道，位置示意',design:'验证对象示意，省略部分总线与外围器件',tools:'刻蚀腔示意，配置视机型而定'}
+ if(Object.hasOwn(notes,id))return `<figure class="study" data-stage="0">${circuitDiagram(id)}<figcaption>${notes[id]}</figcaption></figure>`
+ if(id!=='logic'&&id!=='grip')return ''
+ let logic=id==='logic'
+ return `<figure class="study" data-stage="0">${logic?dieDiagram():graspDiagram()}<figcaption>${logic?'SoC 功能示意，位置与面积不代表实物':'双指抓取示意，红色标出当前观察点'}</figcaption></figure>`
+}
+
+// The examples are independent, reproducible estimates, not benchmarks.
+function insight(id,values){
+ const [a,b,c,d]=values
+ let series,note
+ if(id==='logic'){
+   const max=a,band=b*c,breakpoint=a/b
+   series=[['算力上限',max],['带宽上限',band]]
+   note=band<max?`即使算力翻倍，当前上限仍是 ${+band.toFixed(2)} TFLOPS。若能把计算强度提高到 ${+breakpoint.toFixed(2)} FLOP/B，就能碰到算力上限。`:`即使显存带宽翻倍，当前上限仍是 ${max} TFLOPS。下一步应检查计算单元的实际利用率。`
+ }else if(id==='grip'){
+   const need=a/1000*(9.81+c)/(2*b)
+   if(!(Number.isFinite(+d)&&+d>0))return ''
+   series=[['防滑下限',need],['变形上限',+d]]
+   const mass=2*b*d/(9.81+c)*1000
+   note=`按这个上限反推，杯与水的理论总质量最多约为 ${+mass.toFixed(1)} 克，尚未预留安全余量。`
+ }else return ''
+ const max=Math.max(...series.map(v=>v[1]))
+ return `<div class="compareLimits">${each(series,([name,v])=>`<div><span>${name}</span><i><b style="width:${v/max*100}%"></b></i><b>${+v.toFixed(2)} ${id==='logic'?'TFLOPS':'N'}</b></div>`)}<p>${note}</p></div>`
+}
+function fieldTest(id){
+ const isChip=id==='logic'
+ if(!isChip&&id!=='grip')return ''
+ const label=isChip?'把 GPU 换成更快的，为什么滤镜还是卡？':'杯子滑了，为什么不能直接加力？'
+ const options=isChip?[
+ ['像素读写','算一帧要搬多少数据','假设预览分辨率为 3840 × 2160，每像素 4 字节。一个全屏滤镜完整读一次、写一次，每帧约搬运 66.4 MB。每秒 60 帧，就是约 3.98 GB/s。','这里计算的是逻辑读写量。缓存命中、压缩和片上分块都会改变实际的外存流量。'],
+ ['中间结果','两道滤镜合并，少写一张中间图','若两道逐像素滤镜各自读写整帧，每秒约搬运 7.96 GB。把第一道的结果直接交给第二道，只读原图、只写成图，理想读写量降至约 3.98 GB/s。','邻域运算可能还要访问旁边的像素。先核对合并前后的画面，再看访存计数器和执行时间。'],
+ ['帧时间','把 16.67 毫秒花在哪里查清楚','60 帧每秒给每帧约 16.67 毫秒。若关键路径上依次有 10 毫秒等数据、4 毫秒算滤镜、4 毫秒合成显示，总计 18 毫秒。即使滤镜计算速度翻倍，也只省 2 毫秒。','这是假设串行的教学算例。真机要对齐 CPU 和 GPU 的时间线，重叠的区间不能重复相加。']
+ ]:[
+ ['刚接触就瘪','先查接触峰值','假设指垫接触杯壁后仍以每秒 20 毫米向内运动，控制链路晚 15 毫秒才开始制动。制动前每指就多走了 0.30 毫米，两指间距多缩小 0.60 毫米。','同步记录接触信号、指令和实际位移。多走的距离会被指垫和机构共同吸收，不能直接当成杯壁形变量。'],
+ ['提起才滑','先算还有没有余量','假设杯和水共 200 克，静摩擦系数为 0.4，匀速时每指至少需要 2.45 牛。若杯壁每侧只能承受 3 牛，以 3 m/s²向上加速时，每指需要约 3.20 牛。','在这个例子里，增加夹力会超过变形上限。降低上提加速度，或换摩擦更大的指垫，再测一次。'],
+ ['换一只就失败','重新测两条边界','同样的重量，冷凝水可能改变杯壁与指垫之间的摩擦；同样的夹力，薄壁杯和厚壁杯的变形也可能不同。把空杯重量和注水量分别记下来。','固定接触高度和指垫材料，分别测试干湿杯的起滑力、杯径变化和残余变形。记录失败样本，别只报平均成功率。']
+ ]
+ return `<details class="mathBox fieldCase" id="testing"><summary><span>复盘</span>${label}</summary><div class="testCase"><div class="cutline">${isChip?'性能分析':'故障排查'} · 假设算例</div>${each(options,([tag,title,body,check],i)=>`<details id="trial-${i}" ${i?'':'open'}><summary><b>${tag}</b>${title}</summary><div><p>${body}</p><p>${check}</p></div></details>`)}${sourceLinks(isChip?'roof':'friction slip')}</div></details>`
+}
+
+// Orthographic figures. The colored layer is selected by the tab state.
+function circuitDiagram(id){
+ const box=(x,y,w,h,t,i)=>`<g class="tracePart ink${i}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/><text x="${x+w/2}" y="${y+h/2+7}">${t}</text></g>`
+ const line=(d,i)=>`<path class="traceWire ink${i}" d="${d}"/>`
+ const ring=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x}" cy="${y}" r="${r*.64}" fill="url(#hatch)"/><circle cx="${x}" cy="${y}" r="${r*.34}"/>`
+ let art=''
+ if(id==='design'){
+  art=`<rect x="18" y="10" width="484" height="270" fill="url(#hatch)" rx="7"/><rect x="26" y="18" width="468" height="254" rx="3"/>
+  <rect x="50" y="42" width="332" height="204" stroke-dasharray="6 5"/>
+  <text x="82" y="72">SoC</text>
+  ${line('M115 114v52',0)}${line('M169 192h29M263 192h133',1)}
+  ${line('M169 95H216M249 131v35',2)}
+  ${line('M332 106h28V68h35',3)}
+  ${box(63,82,106,49,'CPU',2)}${box(63,166,106,49,'缓存',0)}
+  ${box(216,82,116,49,'DMA',2)}${box(197,166,66,49,'互连',1)}
+  ${box(284,166,86,49,'控制器',1)}${box(396,166,87,49,'内存',3)}${box(395,40,88,58,'探针',3)}
+  <text x="75" y="264" style="font-size:17px">板卡</text>`
+ }else if(id==='tools'){
+  art=`<g stroke-width="2.3"><path fill="url(#hatch)" d="M108 88H388V244H108ZM122 103V229H374V103Z" fill-rule="evenodd"/>
+  <rect x="101" y="80" width="293" height="12"/><rect x="101" y="242" width="293" height="12"/>
+  <g class="tracePart ink0"><rect x="155" y="94" width="188" height="17"/><path d="M193 189H304V216H193Z"/></g>
+  ${line('M68 63V99H155M69 63v144h124',0)}${box(23,14,90,49,'射频',0)}
+  ${box(198,12,100,45,'供气',1)}${line('M248 57V105M210 105h78',1)}
+  <g class="tracePart ink1">${repeatInk(9,i=>`<path d="M${168+i*20} 105v20l-3-5m3 5 3-5"/>`)}</g>
+  <g fill="url(#hatch)" stroke="none"><ellipse cx="248" cy="149" rx="101" ry="24"/></g>
+  <text x="248" y="154" style="stroke:white;stroke-width:6;paint-order:stroke">等离子体</text>
+  <rect x="153" y="177" width="190" height="7" fill="#252827"/>
+  <g class="tracePart ink3"><rect x="150" y="184" width="196" height="17"/><path d="M163 193h168" stroke-dasharray="10 6"/></g>
+  ${line('M248 200v69h153',3)}${box(400,243,109,44,'温控',3)}
+  ${line('M346 165h93V86',2)}<path d="M401 155l22 20v-20l-22 20Z"/><g class="tracePart ink2"><circle cx="439" cy="60" r="29"/><path d="M420 38 439 87 458 38"/><text x="441" y="126" style="stroke:white;stroke-width:6;paint-order:stroke">真空泵</text></g></g>`
+ }else if(id==='joint'){
+  art=`<path d="M245 12v266" stroke="#b0b4b1" stroke-dasharray="3 6"/>
+  <text x="121" y="36">旋转减速</text><text x="374" y="36">丝杠推拉</text>
+  <path d="M94 64h54l-7 75 65 91-34 23-71-99Z" fill="url(#hatch)"/>
+  <g class="tracePart ink1"><circle cx="122" cy="149" r="65"/>
+  ${repeatInk(28,i=>`<path d="M122 91v9" transform="rotate(${i*360/28} 122 149)" stroke-width="4"/>`)}
+  ${repeatInk(3,i=>`<g transform="rotate(${i*120} 122 149)">${ring(122,115,16)}</g>`)}
+  </g><g class="tracePart ink0">${ring(122,149,18)}<path d="M42 144A80 80 0 0 1 77 83M65 81l12 2-3 12" fill="none"/></g>
+  <path d="M303 59h44v100l87 77-25 25-106-87Z" fill="url(#hatch)"/>
+  ${ring(325,171,25)}
+  <path d="M338 71h53v15H338Z"/>
+  <g class="tracePart ink2"><rect x="375" y="71" width="32" height="66" rx="5"/><rect x="383" y="137" width="16" height="90"/>
+  ${repeatInk(13,i=>`<path d="M383 ${143+i*6}l16-5"/>`)}<path d="M422 116v94l-6-8m6 8 6-8" fill="none"/></g>
+  ${ring(391,78,8)}${ring(391,226,10)}
+  ${line('M325 171h66m-12 0v-12h12M359 172v43l-20 20h-16',3)}
+  <g class="tracePart ink3"><text x="293" y="242" style="stroke:white;stroke-width:6;paint-order:stroke">4 cm</text></g>`
+ }else{
+  const tips=[[67,65],[128,32],[189,15],[250,43]]
+  art=`<path d="M36 137H277L310 180 271 251H60Z" fill="url(#hatch)"/>
+  ${each(tips,([x,y])=>`<rect x="${x-20}" y="${y}" width="40" height="${182-y}" rx="18"/><rect x="${x-11}" y="${y+10}" width="22" height="18" rx="4" fill="url(#hatch)"/><g class="tracePart ink0">${ring(x,y+43,11)}${ring(x,142,12)}</g>`)}
+  <g transform="rotate(34 290 186)"><rect x="268" y="18" width="44" height="179" rx="20"/><rect x="277" y="29" width="26" height="18" rx="5" fill="url(#hatch)"/><g class="tracePart ink0">${ring(290,68,11)}${ring(290,100,11)}${ring(290,132,11)}${ring(290,164,12)}</g></g>
+  <path d="M49 169h227l23 17-17 41H60Z" fill="white"/>
+  ${each(tips,([x])=>line(`M${x} 154v22`,1))}
+  ${line('M349 115H403M315 168H403',1)}
+  ${box(403,95,101,40,'5  弯曲',1)}${box(403,148,101,40,'6  侧摆',1)}
+  ${each(tips,([x],i)=>box(x-15,176,30,40,String(i+1),1))}
+  <g class="tracePart ink2">${[67,128,189,250].map(x=>`<path d="M${x} 216v10"/><circle cx="${x}" cy="233" r="8"/>`).join('')}
+  <circle cx="386" cy="115" r="8"/><circle cx="386" cy="168" r="8"/></g>
+  <g class="tracePart ink3"><path d="M49 260h264" stroke-dasharray="6 6"/><text x="378" y="267">腕部边界</text></g>`
+ }
+ return figureFrame(({design:'芯片验证范围',joint:'膝关节传力路径',tools:'刻蚀腔体关键回路',hand:'长指各两个关节，拇指四个，共六路独立驱动'})[id],`<g class="engraver">${art}</g>`)
+}
+
 // The two reading guides share search, navigation and the original numeric detail URLs.
 const book=DB.book||[]
 const chapter=id=>book.find(c=>c.id===id)||book[0]
@@ -362,41 +537,6 @@ function bookIcon(key){
  }
  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${symbols[key]}"/></svg>`
 }
-function bookArt(id){
- if(['logic','hand','form','architecture','design','motion','training','delivery'].includes(id))return '<div aria-hidden="true" class="plate"></div>'
- if(id==='tools')return '<div aria-hidden="true" class="sectionArt etchArt"></div>'
- const repeat=(n,fn)=>each(Array.from({length:n},(_,i)=>i),fn)
- const gradient=(k,colors)=>`<linearGradient id="${k}" x2="1" y2=".18">${each(colors.split(' '),(u,i,a)=>`<stop offset="${i/(a.length-1)}" stop-color="#${u}"/>`)}</linearGradient>`
- const ring=(r,s,t)=>`<circle r="${r}" stroke="${s}" stroke-width="${t}" fill="none"/>`
- const finger=`<g stroke-linejoin="round"><path d="M-4 136L44 122 62 81 86 66 104 78 95 116 64 153 0 173" fill="#111e33" stroke="#4c6280" stroke-width="2"/>
- <path d="M-5 129L38 116 55 129 43 146 -5 158M41 113L58 78 79 64 89 79 71 111 56 126" fill="url(#metal)" stroke="#9db4c8"/>
- <path d="M12 132L33 126M54 109L66 83 75 78" stroke="#344968" stroke-width="4"/>
- ${each([[46,132],[80,78]],([x,y])=>`<g transform="translate(${x} ${y})">${ring(12,'#19334e',5)}${ring(9,'url(#metal)',4)}${ring(5,'#4c739b',2)}<circle r="2" fill="#97cded"/></g>`)}
- <g transform="rotate(-7 101 95)"><rect x="90" y="68" width="17" height="53" rx="7" fill="url(#metal)" stroke="#c2d6ef"/><rect x="103" y="69" width="10" height="51" rx="4" fill="#273959" stroke="#6a80a0"/>
- ${repeat(9,i=>`<path d="M106 ${74+i*5}h6" stroke="#7c8eb2"/>`)}</g></g>`
- let drawing=''
- if(id==='grip'||id==='touch'){
-   drawing=`<ellipse cx="160" cy="188" rx="65" ry="10" fill="none" stroke="#9caffd" opacity=".3" stroke-dasharray="4 4"/><path d="M104 36L123 172Q160 188 197 172L216 36" fill="url(#paper)" stroke="#e1ecfa"/>
-   <path d="M105 38Q160 63 215 38L214 48Q160 70 106 48" fill="#122538" opacity=".22"/>
-   <ellipse cx="160" cy="34" rx="57" ry="14" fill="url(#inner)" stroke="#fbfcff" stroke-width="5"/>
-   <path d="M121 157Q160 174 199 157M122 167Q160 183 198 167" stroke="#6b7b9b" opacity=".58" fill="none"/>
-   ${finger}<g transform="translate(320) scale(-1 1)">${finger}</g>
-   ${repeat(2,i=>`<g transform="${i?'translate(320) scale(-1 1)':''}"><ellipse cx="113" cy="94" rx="5" ry="24" fill="#78e4f4" opacity=".45"/><path d="M114 94h29m-9-9 9 9-9 9" stroke="#474688" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`)}`
- }else if(['joint','power','analog'].includes(id)){
-   drawing=`<g transform="translate(160 110)">${ring(94,'url(#metal)',9)}${ring(85,'#47607d',8)}
-   ${repeat(15,i=>`<g transform="rotate(${24*i})"><rect x="-10" y="-79" width="20" height="28" rx="5" fill="url(#copper)"/>${repeat(6,j=>`<path d="M-10 ${-76+4*j}h20" stroke="#662919" opacity=".55"/>`)}<path d="M-5-78v28m-7 1h24" stroke="#9db3c9" stroke-width="4"/></g>`)}
-   ${ring(39,'url(#metal)',12)}${ring(29,'#5a788c',6)}${ring(21,'url(#metal)',10)}${ring(14,'#1a374f',3)}
-   ${repeat(6,i=>`<circle transform="rotate(${i*60})" cy="94" r="3" fill="#182a3c"/>`)}</g>`
- }else if(['fab','control','materials'].includes(id)){
-  drawing=`<g transform="translate(160 110) rotate(-14) scale(1 .76)"><circle r="122" cy="5" fill="url(#metal)"/><circle r="122" fill="#183256" stroke="#caebfa" stroke-width="3"/>
-  ${repeat(225,i=>{let x=(i%15-7)*16,y=(Math.floor(i/15)-7)*16,r=Math.hypot(x,y);return r>112?'':`<rect x="${x-7}" y="${y-7}" width="14" height="14" rx="1" fill="${id==='control'&&r>92&&i%5?'#f8ae68':['#1d65ab','#7db8d4','#728cd6','#47bfce'][Math.floor((x-y+245)/43)%4]}" stroke="#b4deff" stroke-width=".5" opacity="${.65+.3*Math.cos(i*.83)}"/>`})}</g>`
- }else if(id==='perception'){
-  drawing=`<rect x="31" y="76" width="258" height="68" rx="22" fill="url(#metal)"/><rect x="36" y="81" width="248" height="58" rx="18" fill="#102236"/>${each([72,248],x=>`<g transform="translate(${x} 110)">${ring(22,'url(#metal)',3)}${ring(14,'#3166a7',8)}${ring(8,'#92dcfb',2)}<circle cx="-4" cy="-5" r="4" fill="white"/></g>`)}<path d="M72 83L160 17 248 83M72 137L160 203 248 137" fill="none" stroke="#b395ff" stroke-dasharray="5 4"/>`
- }else{
-  drawing=`<g transform="translate(160 161) scale(1 .48) rotate(45)">${repeat(6,i=>`<g transform="translate(${-29*i} ${-29*i})"><path d="M-67-67H67V67H-67z" fill="${i===5?'#326dc0':'#102f60'}" stroke="#82c5fc" stroke-width="3"/>${repeat(12,j=>`<path d="M${-56+10*j} 67l14 14M67 ${-56+10*j}l14 14" stroke="#efb36f" stroke-width="4"/>`)}</g>`)}</g>`
- }
- return `<svg class="sectionArt" viewBox="0 0 320 220" aria-hidden="true"><defs>${gradient('metal','536780 e4ecfb 9eafc5 42536e')}${gradient('paper','adc1d7 ffffff f4f0e8 99a8be')}${gradient('inner','6e8099 bbc7d5 f3f3f3')}${gradient('copper','793f2b fcb063 ffc487 ba5932 693029')}<pattern id="gridArt" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" stroke="#9bbef0" stroke-opacity=".13" stroke-width="1" fill="none"/></pattern></defs><rect width="320" height="220" fill="url(#gridArt)"/>${drawing}</svg>`
-}
 const exercises={
  logic:['GPU 卡在算力还是带宽？',[['峰值算力','TFLOPS',10,500,10,120],['显存带宽','TB/s',.5,6,.5,2],['计算强度','FLOP/B',1,250,1,30]],([p,b,i])=>[Number(Math.min(p,b*i).toFixed(1))+' TFLOPS',p===b*i?'恰好到达转折点':p<b*i?'受算力限制':'受显存带宽限制',`每读取或写入 1 字节做 ${i} 次浮点运算，带宽给出的上限为 ${Number((b*i).toFixed(1))} TFLOPS。与同精度峰值算力取较小值。转折点在 ${Number((p/b).toFixed(1))} FLOP/B。`],'下方是独立的 GPU 假设算例，参数不代表 M4 或 H100。Roofline 只给出性能上界，未计入调度、访存延迟和多卡通信。','roof'],
  grip:['夹住纸杯，每根手指至少要用多大力？',[['杯和水的总质量','g',20,600,10,200],['静摩擦系数','',.1,1,.05,.4],['向上加速度','m/s²',0,5,.1,0]],([m,u,a])=>[(m/1000*(9.81+a)/(2*u)).toFixed(2)+' N','每侧最小法向力',`两侧需共同提供 ${(m/1000*(9.81+a)).toFixed(2)} N 向上的摩擦力。每侧下限等于质量（kg）乘以重力加速度与上提加速度之和，再除以两倍静摩擦系数。`],'假设两指对称、竖直提起，忽略液体晃动。上限指同一杯型、接触位置和指垫下，杯壁达到允许变形量时的每指法向力。','slip'],
@@ -407,7 +547,7 @@ function exerciseResult(id,values){
  let [v,t,p]=exercises[id][2](values),decision=''
  if(id==='grip'){
   const [m,u,a,limit]=values,lo=m/1000*(9.81+a)/(2*u)
-  let warning='未填实测上限，只能估算防滑下限，无法判断杯壁会不会变形过大。'
+  let warning='未填实测上限，只能估算防滑下限。可填 3 N 试算，未实测时无法判断杯壁会不会变形过大。'
   if(limit!=null&&limit!==''){
    const d=Number(limit)-lo
    if(!Number.isFinite(+limit)||+limit<=0)warning='请输入大于零的实测值，单位为牛顿（N）。'
@@ -418,12 +558,12 @@ function exerciseResult(id,values){
   v='约 '+v;t='每指防滑下限'
   decision=`<p class="gripDecision">${warning}</p>`
  }
- return `<div><strong>${v}</strong>${t}</div><p>${p}</p>${decision}`
+ return `<div><strong>${v}</strong>${t}</div><p>${p}</p>${decision}${insight(id,values)}`
 }
 function calcBlock(id){
  if(!Object.hasOwn(exercises,id))return ''
  const [t,fields,,hint,src]=exercises[id]
- return `<details class="mathBox" id="estimate"><summary><span>算一算</span>${t}</summary><div class="mathBody"><p class="finePrint">${hint}</p><div class="mathFields">${each(fields,([l,u,min,max,step,value],i)=>`<label><span>${l}<b id="read${i}">${value} ${u}</b></span><input type="range" aria-label="${l}" min="${min}" max="${max}" step="${step}" value="${value}" data-calc="${id}"></label>`)}</div>${id==='grip'?'<label class="gripLimit"><span>每指变形上限（实测，可选）</span><span><input aria-label="每指变形上限（牛顿）" type="number" step="any" min="0" inputmode="decimal" data-calc="grip" placeholder="未测量"> N</span></label>':''}<div class="mathResult" aria-live="polite">${exerciseResult(id,fields.map(d=>d[5]))}</div><div class="mathActions"><button data-resetcalc>${bookIcon('reset')}重置参数</button>${src?sourceLinks(src):''}</div></div></details>`
+ return `<details class="mathBox" id="estimate"><summary><span>算一算</span>${t}</summary><div class="mathBody"><p class="finePrint">${hint}</p><div class="mathFields">${each(fields,([l,u,min,max,step,value],i)=>`<label><span>${l}<b id="read${i}">${value} ${u}</b></span><input type="range" aria-label="${l}" min="${min}" max="${max}" step="${step}" value="${value}" data-calc="${id}"></label>`)}</div>${id==='grip'?'<label class="gripLimit"><span>每指变形上限（可选）</span><span><input aria-label="每指变形上限（牛顿）" type="number" step="any" min="0" inputmode="decimal" data-calc="grip" placeholder="试填 3"> N</span></label>':''}<div class="mathResult" aria-live="polite">${exerciseResult(id,fields.map(d=>d[5]))}</div><div class="mathActions"><button data-resetcalc>${bookIcon('reset')}重置参数</button>${src?sourceLinks(src):''}</div></div></details>`
 }
 function updateCalc(reset=false,values){
  const el=$$('[data-calc]')
@@ -456,26 +596,27 @@ function restoreChapter(i){
   focusTop(st.y)
   return true
  }
- if(/^s[0-3]$/.test(i))showStep(+i.slice(1))
+ if(/^s[0-4]$/.test(i)&&+i.slice(1)<chapter(part).steps.length)showStep(+i.slice(1))
  if(/^r\d+$/.test(i)){
   let row=$('#entry-'+i.slice(1))
   if(row){
-   if(part==='logic'&&+i.slice(1)<3)showStep(+i.slice(1))
+   if(part==='logic'&&+i.slice(1)<4)showStep([0,1,2,4][+i.slice(1)])
    scrollAt(row);return true
   }
  }
  return false
 }
 function showStep(i,focus=false){
+ $('.study')?.setAttribute('data-stage',String(i))
  $$('.workSteps button').forEach((b,n)=>{
-   b.setAttribute('aria-selected',String(n===i));b.tabIndex=n===i?0:-1
-   if(n===i&&focus)b.focus({preventScroll:true})
+   b.setAttribute('aria-selected',String(+b.dataset.step===i));b.tabIndex=+b.dataset.step===i?0:-1
+   if(+b.dataset.step===i&&focus)b.focus({preventScroll:true})
  })
  $$('.panelForStep').forEach((el,n)=>el.setAttribute('aria-hidden',String(n!==i)))
 }
 document.addEventListener('keydown',e=>{
  if(!e.target.matches?.('.workSteps button'))return
- let i=+e.target.dataset.step,step={ArrowLeft:(i+3)%4,ArrowRight:(i+1)%4,Home:0,End:3}[e.key]
+ let names=$$('.workSteps button').map(b=>+b.dataset.step),i=names.indexOf(+e.target.dataset.step),n=names.length,step=names[{ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key]]
  if(step!=null){e.preventDefault();showStep(step,true)}
 })
 function shareDestination(){
@@ -485,12 +626,13 @@ function shareDestination(){
 }
 const shareBook=()=>`<button class="bookShare" data-do="share" aria-label="复制链接" title="复制链接">${bookIcon('link')}<span>复制链接</span></button>`
 function chapterDemo(c){
- const icons={logic:['cpu','gpu','npu','mem'],grip:['eye','path','grip','pulse']}[c.id]
- const detail={logic:[['logic/r0','CPU 架构'],['logic/r1','GPU 性能对比'],['logic/r2','NPU 算子'],['memory','存储层次']],grip:[['perception','手眼标定'],['motion','运动控制'],['hand','手指传动'],['touch','力觉与触觉']]}[c.id]
- return `<section class="bookBox worked"><div class="bookTitle"><h2>${c.question}</h2>${shareBook()}</div>
- <div class="workSteps" role="tablist" aria-label="${c.question}">${each(c.steps,([name],i)=>`<button role="tab" id="stage-${i}" aria-selected="${!i}" aria-controls="desc-${i}" tabindex="${i?-1:0}" data-step="${i}">${icons?bookIcon(icons[i]):'<span>'+seq(i)+'</span>'}${name}</button>`)}</div>
- <div class="stepStack">${each(c.steps,([,v,desc,s],i)=>`<div class="panelForStep" id="desc-${i}" role="tabpanel" aria-labelledby="stage-${i}" aria-hidden="${!!i}"><strong>${v}</strong><div><p>${desc}</p><div class="stepLinks">${sourceLinks(s)}${detail?anchor('routes/'+detail[i][0],detail[i][1]+' →','deepLink'):''}</div></div></div>`)}</div>
- ${calcBlock(c.id)}</section>`
+ const order=c.id==='logic'?[0,4,2,1,3]:[0,1,2,3]
+ const icons={logic:['cpu','gpu','npu','mem','eye'],grip:['eye','path','grip','pulse']}[c.id]
+ const detail={logic:[['logic/r0','CPU 架构'],['logic/r1','GPU 性能对比'],['logic/r2','NPU 算子'],['memory','存储层次'],['logic/r3','白平衡验证']],grip:[['perception','手眼标定'],['motion','运动控制'],['hand','手指传动'],['touch','力觉与触觉']]}[c.id]
+ return `<section class="bookBox worked"><div class="bookTitle"><h2>${c.question}</h2>${c.id==='logic'?'<span class="exampleName">机型参考 · iPad Air M4</span>':''}</div>
+ <div class="workSteps" role="tablist" aria-label="${c.question}">${each(order,i=>`<button role="tab" aria-label="${c.steps[i][0]}" id="stage-${i}" aria-selected="${!i}" aria-controls="desc-${i}" tabindex="${i?-1:0}" data-step="${i}">${icons?bookIcon(icons[i]):'<span>'+seq(i)+'</span>'}${c.id==='logic'?c.steps[i][0].replace(/^(CPU|GPU|ISP|NPU|内存) *(.*)$/,'$1<small>$2</small>'):c.steps[i][0]}</button>`)}</div>
+ <div class="bench">${sceneFigure(c.id)}<div class="stepStack">${each(c.steps,([,v,desc,s],i)=>`<div class="panelForStep" id="desc-${i}" role="tabpanel" aria-labelledby="stage-${i}" aria-hidden="${!!i}"><strong>${v}</strong><div><p>${desc}</p><div class="stepLinks">${sourceLinks(s)}${detail?anchor('routes/'+detail[i][0],detail[i][1]+'' ,'deepLink'):''}</div></div></div>`)}</div>
+ </div>${calcBlock(c.id)}</section>`
 }
 const tableHeading={logic:'数字逻辑的 11 类分工',architecture:'四个术语，四种判断依据',memory:'六类存储怎么选？',analog:'从物理量到电信号',design:'研发各环节交付什么？',fab:'五类关键工序',control:'同一片晶圆的五种检查',packaging:'封装环节与失效风险',tools:'整机与关键部件',materials:'不同材料如何验证？',grip:'抓取失败，从哪里查起？',form:'本体与集成方案',perception:'定位误差从哪里来？',motion:'五类计算与控制任务',joint:'拆开一个关节',hand:'五种手部设计选择',touch:'四种测力与接触感知方式',power:'从电池到关节',training:'四类数据与验证方法',delivery:'从演示到跨站点复制'}
 function productLinks(ids){
@@ -499,9 +641,9 @@ function productLinks(ids){
 }
 function chapterTable(c,i){
  const head=c.id==='grip'?['失败现象','排查方向','验证指标']:['类别','主要作用','验证指标']
- return `<section class="bookBox compRows"><div class="bookTitle"><h2>${tableHeading[c.id]}</h2><span>展开查看原理与资料</span></div>${c.caption?`<p class="tableCaption">${c.caption}</p>`:''}<div class="colLabels" aria-hidden="true">${each(head,x=>'<b>'+x+'</b>')}</div>
- ${each(c.rows,([label,job,metric,desc,path,ids,source],n)=>`<details id="entry-${n}" ${i==='r'+n?'open':''}><summary><strong>${label}</strong><span>${job}</span><span><em>验证指标　</em>${metric}</span></summary>
- <div class="rowMore"><p>${desc}</p>${sourceLinks(source)}${productLinks(ids)}<div class="rowRoute">${path?anchor((path.includes('/')?'routes/':'chain/')+path,(path.includes('/')?'技术详解':'查看产业链')+' →','deepLink'):''}</div></div></details>`)}
+ return `<section class="bookBox compRows"><div class="bookTitle"><h2>${tableHeading[c.id]}</h2><span>展开查看原理与来源</span></div>${c.id==='logic'?`<p class="taxonomy">CPU、GPU 和 NPU 描述的是分工。它们能集成在同一颗 SoC 上，也可以做成独立芯片。要比较 ASIC 和 FPGA，再看${anchor('routes/architecture','电路如何实现')}。</p>`:''}${c.caption?`<p class="tableCaption">${c.caption}</p>`:''}<div class="colLabels" aria-hidden="true">${each(head,x=>'<b>'+x+'</b>')}</div>
+ ${each(c.rows,([label,job,metric,desc,path,ids,source],n)=>`${c.id==='logic'&&[0,4,6,8,10].includes(n)?'<h3 class="groupRow">'+({0:'计算与图像处理',4:'实时控制与信号处理',6:'网络与基础设施',8:'存储控制与接口',10:'板级逻辑'})[n]+'</h3>':''}<details id="entry-${n}" ${i==='r'+n?'open':''}><summary><strong>${label}</strong><span>${job}</span><span><em>验证指标　</em>${metric}</span></summary>
+ <div class="rowMore"><p>${desc}</p>${sourceLinks(source)}${productLinks(ids)}<div class="rowRoute">${path?anchor((path.includes('/')?'routes/':'chain/')+path,(path.includes('/')?'技术详解':'查看产业链')+'' ,'deepLink'):''}</div></div></details>`)}
  <div class="scopeNote"><h3>阅读口径</h3><p>${c.note[0]}</p>${sourceLinks(c.note[1])}</div></section>`
 }
 function sceneButton(k){
@@ -525,7 +667,7 @@ function otherTopic(id){
 }
 function bookPage(c,i){
  const next=book[book.indexOf(c)+1]
- return `<div class="bookLayout">${bookRail(c)}<article><div class="bookHero"><div class="heroLead"><div class="eyebrow">${guide[0][0]}　/　${c.group}</div><h1>${c.title}</h1><p>${c.intro}</p></div>${bookArt(c.id)}</div>${chapterDemo(c)}${chapterTable(c,i)}
+ return `<div class="bookLayout">${bookRail(c)}<article><div class="bookHero"><div class="heroLead"><div class="eyebrow"><span>${c.group}</span>${shareBook()}</div><h1>${c.title}</h1><p>${c.intro}</p></div></div>${chapterDemo(c)}${fieldTest(c.id)}${chapterTable(c,i)}
  <section class="bookBox bookFurther"><h2>继续研究</h2>${linkRow('技术详解',each(c.tech,k=>{let [f,i]=k.split('/');return chip('routes/'+k,routes[f][i][0])}))}${linkRow('产业链',related(c.chains))}
  ${otherTopic(c.id)}${sceneButton(c.scene)}</section>${next?goNext('routes/'+next.id,next.label,'下一章 · '+next.group):''}</article></div>`
 }
@@ -592,7 +734,7 @@ function fieldCases(f,i){
  `<div class="pills">${each(set,([t],j)=>anchor('cases/'+f+'/'+j,t,j===i?'on':''))}</div>
  <section class="paper"><h3>${t}</h3><div class="buyerFacts">${small('典型买方',buyer)}${small('交付内容',product)}${small('验收重点',test)}</div>
  <div class="steps scene">${each(rows,([k,title,p,ids],j)=>`<article><span class="index">${seq(j)}　${k}</span><h4>${title}</h4><p>${p}</p>${cs(ids)}</article>`)}</div>
- ${anchor('routes/'+section,'技术图谱 · '+chapter(section).label+' →','deepLink')}</section>`+
+ ${anchor('routes/'+section,'技术图谱 · '+chapter(section).label+'' ,'deepLink')}</section>`+
  records(here,'相关环节的企业披露')+`<details class="moreDocs"><summary>本行业其他披露（${other.length}）</summary>${records(other,'其他环节')}</details>`+goNext('money/'+f,'比较市场与企业成本')
 }
 
@@ -786,7 +928,7 @@ function matchResults(s){
  $('#matches').innerHTML=out.join('')||empty('没有匹配项，请试试更短的词。')
 }
 function focusTop(y=0){window.scrollTo(0,Math.max(0,y))}
-function scrollAt(el){if(el)focusTop(scrollY+el.getBoundingClientRect().top-menubar.offsetHeight-15)}
+function scrollAt(el){if(el)focusTop(scrollY+el.getBoundingClientRect().top-(book.length?$('header'):menubar).offsetHeight-15)}
 const goMenu=()=>focusTop()
 function render(first=false,restore=false){
  const prev=view,same=lastHref===location.hash
